@@ -87,41 +87,49 @@
         }
     }
 
-    function renderTable(data) {
-        const tableBody = document.getElementById('tableBody');
-        tableBody.innerHTML = '';
+    // ส่วนที่ต้องแก้ไขในฟังก์ชัน renderTable และ updateStats
 
-        data.forEach((row, index) => {
-            const score = Number(row.คะแนน) || 0;
-            const statusClass = score >= PASS_THRESHOLD ? 'pass' : 'fail';
-            const statusText = score >= PASS_THRESHOLD ? 'ผ่าน' : 'ไม่ผ่าน';
-            
-            // ตัดเวลาให้สั้นลงเพื่อความสวยงาม
-            const timeShort = row.ประทับเวลา ? row.ประทับเวลา.split(' ')[0] : '-';
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${index + 1}</td>
-                <td style="font-weight:bold;">${row.ยศ || '-'}</td>
-                <td>${row.ชื่อโรบอก}</td>
-                <td style="font-size: 1.1em; font-weight:bold;">${score}</td>
-                <td><span class="${statusClass}">${statusText}</span></td>
-                <td>${row.ชื่อดิสคอร์ด}</td>
-                <td style="font-size: 0.8em; color: #888;">${timeShort}</td>
-            `;
-            tableBody.appendChild(tr);
-        });
+function cleanScore(scoreValue) {
+    // ถ้าคะแนนมาเป็น "80 / 110" จะดึงมาเฉพาะ "80"
+    if (typeof scoreValue === 'string' && scoreValue.includes('/')) {
+        return Number(scoreValue.split('/')[0].trim());
     }
+    return Number(scoreValue) || 0;
+}
 
-    function updateStats(data) {
-        const total = data.length;
-        const passed = data.filter(d => (Number(d.คะแนน) || 0) >= PASS_THRESHOLD).length;
-        const failed = total - passed;
+function renderTable(data) {
+    const tableBody = document.getElementById('tableBody');
+    tableBody.innerHTML = '';
 
-        document.getElementById('totalCount').innerText = total;
-        document.getElementById('passCount').innerText = passed;
-        document.getElementById('failCount').innerText = failed;
-    }
+    data.forEach((row, index) => {
+        // ใช้ฟังก์ชัน cleanScore เพื่อดึงเฉพาะตัวเลข
+        const score = cleanScore(row.คะแนน);
+        const isPassed = score >= PASS_THRESHOLD;
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td style="font-weight:bold;">${row.ยศ || '-'}</td>
+            <td>${row.ชื่อโรบอก}</td>
+            <td style="font-size: 1.1em; font-weight:bold;">${score}</td>
+            <td><span class="${isPassed ? 'pass' : 'fail'}">${isPassed ? 'ผ่าน' : 'ไม่ผ่าน'}</span></td>
+            <td>${row.ชื่อดิสคอร์ด}</td>
+            <td style="font-size: 0.8em; color: #888;">${row.ประทับเวลา ? row.ประทับเวลา.split(' ')[0] : '-'}</td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+function updateStats(data) {
+    const total = data.length;
+    // ใช้ cleanScore ในการคำนวณสถิติด้วย
+    const passed = data.filter(d => cleanScore(d.คะแนน) >= PASS_THRESHOLD).length;
+    const failed = total - passed;
+
+    document.getElementById('totalCount').innerText = total;
+    document.getElementById('passCount').innerText = passed;
+    document.getElementById('failCount').innerText = failed;
+}
 
     function filterTable() {
         const searchTerm = document.getElementById('searchInput').value.toLowerCase();
