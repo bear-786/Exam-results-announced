@@ -1,147 +1,795 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบประกาศผลสอบ - โรงเรียนนายเรือ (จำลอง)</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        /* สไตล์เดิมที่ดูหรูหราแบบกองทัพเรือ */
-        body { font-family: 'Sarabun', sans-serif; background-color: #001b3a; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .container { background: white; color: #333; width: 95%; max-width: 1100px; margin: auto; padding: 30px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.6); border-top: 10px solid #d4af37; }
-        h2 { color: #002d5e; margin-bottom: 5px; font-weight: 700; }
-        
-        /* Stats */
-        .stats-container { display: flex; justify-content: space-around; margin: 25px 0; gap: 15px; }
-        .stat-box { background: #f0f4f8; padding: 15px; border-radius: 12px; flex: 1; border: 1px solid #d1d9e6; }
-        .stat-box span { display: block; font-size: 1.8em; font-weight: bold; color: #002d5e; }
-        
-        /* Search */
-        .search-box { width: 100%; padding: 15px 25px; margin-bottom: 25px; border: 2px solid #002d5e; border-radius: 50px; font-size: 16px; outline: none; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบแสดงผลคะแนนสอบ — โรงเรียนนายเรือ</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy-mid: #0d2040;
+    --navy-light: #1a3a6b;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --gold-pale: #f5e6b8;
+    --silver: #b0bec5;
+    --white: #f0f4f8;
+    --red: #c62828;
+    --green: #2e7d32;
+    --rank-gold: #ffd700;
+    --rank-silver: #c0c0c0;
+    --rank-bronze: #cd7f32;
+  }
 
-        /* Table */
-        .table-responsive { overflow-x: auto; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        table { width: 100%; border-collapse: collapse; min-width: 700px; }
-        th { background-color: #002d5e; color: #d4af37; padding: 18px; font-size: 1em; }
-        td { padding: 15px; border-bottom: 1px solid #eee; text-align: center; }
-        
-        .pass { background-color: #2ecc71; color: white; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 0.85em; }
-        .fail { background-color: #e74c3c; color: white; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 0.85em; }
-        
-        tr:hover { background-color: #f8fbff; }
-        .loading { padding: 50px; font-size: 1.2em; color: #666; }
-    </style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'Sarabun', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Naval pattern background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(45deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px),
+      repeating-linear-gradient(-45deg, transparent, transparent 40px, rgba(201,168,76,0.03) 40px, rgba(201,168,76,0.03) 41px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 50% 0%, rgba(26,58,107,0.6) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 100%, rgba(13,32,64,0.8) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    padding: 48px 20px 36px;
+    position: relative;
+  }
+
+  .header-emblem {
+    font-size: 52px;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.6));
+    animation: float 4s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .header-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 4vw, 28px);
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(201,168,76,0.5);
+    margin-bottom: 4px;
+  }
+
+  .header-subtitle {
+    font-size: 15px;
+    color: var(--silver);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    font-weight: 300;
+    margin-bottom: 20px;
+  }
+
+  .header-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    margin: 16px 0;
+  }
+
+  .header-divider::before,
+  .header-divider::after {
+    content: '';
+    flex: 1;
+    max-width: 200px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+  }
+
+  .header-divider span {
+    color: var(--gold);
+    font-size: 18px;
+  }
+
+  /* ===== STATS BAR ===== */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: linear-gradient(135deg, rgba(26,58,107,0.5), rgba(13,32,64,0.7));
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.3s;
+  }
+
+  .stat-card:hover { border-color: rgba(201,168,76,0.6); }
+
+  .stat-value {
+    font-family: 'Cinzel', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--silver);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ===== CONTROLS ===== */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    background: rgba(26,58,107,0.4);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 6px;
+    padding: 10px 16px;
+    color: var(--white);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .search-box::placeholder { color: rgba(176,190,197,0.5); }
+  .search-box:focus { border-color: var(--gold); }
+
+  .filter-select {
+    background: rgba(26,58,107,0.4);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 6px;
+    padding: 10px 16px;
+    color: var(--white);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.3s;
+  }
+
+  .filter-select:focus { border-color: var(--gold); }
+  .filter-select option { background: var(--navy-mid); }
+
+  .btn-refresh {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    color: var(--navy);
+    font-family: 'Sarabun', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-refresh:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(201,168,76,0.4); }
+  .btn-refresh:active { transform: translateY(0); }
+
+  /* ===== TABLE ===== */
+  .table-wrapper {
+    background: linear-gradient(180deg, rgba(26,58,107,0.3), rgba(10,22,40,0.5));
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(201,168,76,0.1);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    background: linear-gradient(90deg, rgba(201,168,76,0.15), rgba(201,168,76,0.08), rgba(201,168,76,0.15));
+    border-bottom: 2px solid rgba(201,168,76,0.4);
+  }
+
+  th {
+    padding: 14px 16px;
+    text-align: left;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+  }
+
+  th:hover { color: var(--gold-light); }
+  th.sorted { color: var(--gold-light); }
+
+  th .sort-icon { margin-left: 4px; opacity: 0.5; }
+  th.sorted .sort-icon { opacity: 1; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(201,168,76,0.08);
+    transition: background 0.2s;
+    animation: rowIn 0.4s ease both;
+  }
+
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  tbody tr:hover { background: rgba(201,168,76,0.06); }
+
+  td {
+    padding: 13px 16px;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+
+  /* Rank column */
+  .col-rank {
+    width: 60px;
+    text-align: center;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .rank-1 { color: var(--rank-gold); text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+  .rank-2 { color: var(--rank-silver); }
+  .rank-3 { color: var(--rank-bronze); }
+  .rank-other { color: var(--silver); font-size: 13px; }
+
+  .rank-medal { font-size: 20px; }
+
+  /* Score column */
+  .score-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .score-value {
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: 17px;
+    min-width: 40px;
+  }
+
+  .score-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .score-high .score-value   { color: #4caf50; }
+  .score-mid .score-value    { color: var(--gold); }
+  .score-low .score-value    { color: #ef5350; }
+
+  .score-high .score-bar-fill { background: linear-gradient(90deg, #2e7d32, #66bb6a); }
+  .score-mid  .score-bar-fill { background: linear-gradient(90deg, #b8860b, var(--gold)); }
+  .score-low  .score-bar-fill { background: linear-gradient(90deg, #b71c1c, #ef5350); }
+
+  /* Name column */
+  .roblox-name {
+    font-weight: 600;
+    color: var(--white);
+    font-size: 14px;
+  }
+
+  .discord-name {
+    font-size: 12px;
+    color: rgba(176,190,197,0.7);
+    margin-top: 2px;
+  }
+
+  /* Rank badge */
+  .rank-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid;
+  }
+
+  .rank-นายพล    { background: rgba(255,215,0,0.12); color: #ffd700; border-color: rgba(255,215,0,0.4); }
+  .rank-นาวาเอก   { background: rgba(220,220,255,0.12); color: #b0bec5; border-color: rgba(176,190,197,0.4); }
+  .rank-นาวาโท   { background: rgba(100,150,255,0.12); color: #90caf9; border-color: rgba(144,202,249,0.4); }
+  .rank-นาวาตรี  { background: rgba(100,200,150,0.12); color: #a5d6a7; border-color: rgba(165,214,167,0.4); }
+  .rank-พันจ่า   { background: rgba(200,100,100,0.12); color: #ef9a9a; border-color: rgba(239,154,154,0.4); }
+  .rank-default  { background: rgba(176,190,197,0.1); color: var(--silver); border-color: rgba(176,190,197,0.3); }
+
+  /* Timestamp */
+  .timestamp {
+    font-size: 12px;
+    color: rgba(176,190,197,0.55);
+    white-space: nowrap;
+  }
+
+  /* ===== PODIUM ===== */
+  .podium-section {
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, rgba(201,168,76,0.4), transparent);
+  }
+
+  .podium {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .podium-card {
+    text-align: center;
+    padding: 20px 12px;
+    border-radius: 10px;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s;
+  }
+
+  .podium-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background: currentColor;
+  }
+
+  .podium-card:hover { transform: translateY(-3px); }
+
+  .podium-1 {
+    border-color: rgba(255,215,0,0.5);
+    color: #ffd700;
+    padding-top: 28px;
+    box-shadow: 0 0 30px rgba(255,215,0,0.1);
+  }
+
+  .podium-2 {
+    border-color: rgba(192,192,192,0.4);
+    color: #c0c0c0;
+  }
+
+  .podium-3 {
+    border-color: rgba(205,127,50,0.4);
+    color: #cd7f32;
+  }
+
+  .podium-crown {
+    font-size: 28px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 0 8px currentColor);
+  }
+
+  .podium-pos {
+    font-family: 'Cinzel', serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .podium-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--white);
+    margin-bottom: 2px;
+    word-break: break-word;
+  }
+
+  .podium-score {
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  .podium-rank-badge {
+    font-size: 11px;
+    opacity: 0.8;
+    margin-top: 2px;
+    color: var(--silver);
+  }
+
+  /* ===== LOADING / EMPTY ===== */
+  .loading-state, .empty-state, .error-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--silver);
+  }
+
+  .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(201,168,76,0.2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text, .empty-text, .error-text {
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .error-text { color: #ef5350; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    text-align: center;
+    padding: 24px;
+    color: rgba(176,190,197,0.35);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-top: 1px solid rgba(201,168,76,0.1);
+    margin-top: 40px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 700px) {
+    .podium { grid-template-columns: 1fr; }
+    td, th { padding: 10px 10px; font-size: 12px; }
+    .score-bar-bg { display: none; }
+  }
+
+  /* Scroll bar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--navy); }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 3px; }
+</style>
 </head>
 <body>
 
 <div class="container">
-    <h2>⚓ ระบบประกาศผลสอบโรงเรียนนายเรือ</h2>
-    <p style="color: #666;">ข้อมูลอัปเดตจากระบบบันทึกคะแนนอัตโนมัติ</p>
 
-    <div class="stats-container">
-        <div class="stat-box">ผู้เข้าสอบ<span id="totalCount">0</span></div>
-        <div class="stat-box" style="border-bottom: 4px solid #2ecc71;">สอบผ่าน<span id="passCount" style="color: #2ecc71;">0</span></div>
-        <div class="stat-box" style="border-bottom: 4px solid #e74c3c;">ไม่ผ่าน<span id="failCount" style="color: #e74c3c;">0</span></div>
+  <!-- HEADER -->
+  <header>
+    <div class="header-emblem">⚓</div>
+    <div class="header-title">Royal Thai Naval Academy</div>
+    <div class="header-subtitle">ระบบแสดงผลคะแนนสอบ</div>
+    <div class="header-divider"><span>✦</span></div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-card"><div class="stat-value" id="statTotal">—</div><div class="stat-label">ผู้เข้าสอบทั้งหมด</div></div>
+    <div class="stat-card"><div class="stat-value" id="statAvg">—</div><div class="stat-label">คะแนนเฉลี่ย</div></div>
+    <div class="stat-card"><div class="stat-value" id="statMax">—</div><div class="stat-label">คะแนนสูงสุด</div></div>
+    <div class="stat-card"><div class="stat-value" id="statMin">—</div><div class="stat-label">คะแนนต่ำสุด</div></div>
+    <div class="stat-card"><div class="stat-value" id="statPass">—</div><div class="stat-label">ผ่านเกณฑ์ (≥100)</div></div>
+  </div>
+
+  <!-- PODIUM -->
+  <div class="podium-section">
+    <div class="section-title">🏆 ผู้นำการจัดอันดับ</div>
+    <div class="podium" id="podium">
+      <div class="loading-state"><div class="loading-spinner"></div></div>
     </div>
+  </div>
 
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 พิมพ์ชื่อ Roblox หรือ ชื่อดิสคอร์ด เพื่อค้นหาคะแนน..." onkeyup="filterTable()">
+  <!-- CONTROLS -->
+  <div class="section-title">📋 ตารางคะแนนทั้งหมด</div>
+  <div class="controls">
+    <input class="search-box" type="text" id="searchInput" placeholder="🔍  ค้นหา ชื่อ / ยศ / Discord..." oninput="renderTable()">
+    <select class="filter-select" id="filterRank" onchange="renderTable()">
+      <option value="">ทุกยศ</option>
+    </select>
+    <select class="filter-select" id="sortSelect" onchange="renderTable()">
+      <option value="score_desc">คะแนน ↓</option>
+      <option value="score_asc">คะแนน ↑</option>
+      <option value="name_asc">ชื่อ A–Z</option>
+      <option value="time_desc">ล่าสุด ↓</option>
+    </select>
+    <button class="btn-refresh" onclick="loadData()">⟳ รีเฟรช</button>
+  </div>
 
-    <div class="table-responsive">
-        <table id="scoreTable">
-            <thead>
-                <tr>
-                    <th>อันดับ</th>
-                    <th>ยศ</th>
-                    <th>ชื่อโรบอก</th>
-                    <th>คะแนน</th>
-                    <th>สถานะ</th>
-                    <th>ชื่อดิสคอร์ด</th>
-                    <th>เวลาสอบ</th>
-                </tr>
-            </thead>
-            <tbody id="tableBody">
-                <tr><td colspan="7" class="loading">⏳ กำลังเชื่อมต่อฐานข้อมูลกองทัพ...</td></tr>
-            </tbody>
-        </table>
-    </div>
+  <!-- TABLE -->
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-rank">#</th>
+          <th>ชื่อ Roblox</th>
+          <th>ยศ</th>
+          <th>คะแนน</th>
+          <th>เวลา</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="5"><div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">กำลังโหลดข้อมูล...</div></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>⚓ Royal Thai Naval Academy · ระบบคะแนนสอบออนไลน์ · ลิขสิทธิ์สงวน ⚓</footer>
 </div>
 
 <script>
-    const apiURL = 'https://api.sheetbest.com/sheets/8ccd7f9a-9035-4688-ba19-423c25d22ff1'; 
-    const PASS_THRESHOLD = 100; // <--- แก้เกณฑ์คะแนนผ่านตรงนี้
-    let allData = [];
+const API_URL = 'https://api.sheetbest.com/sheets/8ccd7f9a-9035-4688-ba19-423c25d22ff1';
 
-    async function fetchData() {
-        try {
-            const response = await fetch(apiURL);
-            const data = await response.json();
-            
-            // กรองข้อมูลเผื่อมีแถวว่าง และเรียงคะแนนจากมากไปน้อย
-            allData = data.filter(item => item.ชื่อโรบอก !== "");
-            allData.sort((a, b) => (Number(b.คะแนน) || 0) - (Number(a.คะแนน) || 0));
+// Column mapping — adjust to match actual sheet header names
+const COL = {
+  time:    'ประทับเวลา',
+  score:   'คะแนน',
+  roblox:  'ชื่อโรบอก',
+  discord: 'ชื่อดิสคอร์ด',
+  rank:    'ยศ'
+};
 
-            renderTable(allData);
-            updateStats(allData);
-        } catch (error) {
-            document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" style="color:red;">ไม่สามารถโหลดข้อมูลได้ กรุณารีเฟรชหน้าจอ</td></tr>';
-        }
-    }
+let allData = [];
 
-    // ส่วนที่ต้องแก้ไขในฟังก์ชัน renderTable และ updateStats
+async function loadData() {
+  try {
+    setLoading(true);
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const raw = await res.json();
 
-function cleanScore(scoreValue) {
-    // ถ้าคะแนนมาเป็น "80 / 110" จะดึงมาเฉพาะ "80"
-    if (typeof scoreValue === 'string' && scoreValue.includes('/')) {
-        return Number(scoreValue.split('/')[0].trim());
-    }
-    return Number(scoreValue) || 0;
+    allData = raw
+      .filter(r => r[COL.roblox] && r[COL.score] !== undefined && r[COL.score] !== '')
+      .map(r => ({
+        time:    r[COL.time]    || '',
+        score:   parseFloat(r[COL.score]) || 0,
+        roblox:  (r[COL.roblox]  || '').trim(),
+        discord: (r[COL.discord] || '').trim(),
+        rank:    (r[COL.rank]    || '').trim()
+      }))
+      .sort((a, b) => b.score - a.score);
+
+    populateRankFilter();
+    updateStats();
+    renderPodium();
+    renderTable();
+  } catch (e) {
+    showError(e.message);
+  }
 }
 
-function renderTable(data) {
-    const tableBody = document.getElementById('tableBody');
-    tableBody.innerHTML = '';
-
-    data.forEach((row, index) => {
-        // ใช้ฟังก์ชัน cleanScore เพื่อดึงเฉพาะตัวเลข
-        const score = cleanScore(row.คะแนน);
-        const isPassed = score >= PASS_THRESHOLD;
-        
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${index + 1}</td>
-            <td style="font-weight:bold;">${row.ยศ || '-'}</td>
-            <td>${row.ชื่อโรบอก}</td>
-            <td style="font-size: 1.1em; font-weight:bold;">${score}</td>
-            <td><span class="${isPassed ? 'pass' : 'fail'}">${isPassed ? 'ผ่าน' : 'ไม่ผ่าน'}</span></td>
-            <td>${row.ชื่อดิสคอร์ด}</td>
-            <td style="font-size: 0.8em; color: #888;">${row.ประทับเวลา ? row.ประทับเวลา.split(' ')[0] : '-'}</td>
-        `;
-        tableBody.appendChild(tr);
-    });
+function setLoading(on) {
+  if (on) {
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="5"><div class="loading-state"><div class="loading-spinner"></div><div class="loading-text">กำลังโหลดข้อมูล...</div></div></td></tr>`;
+    document.getElementById('podium').innerHTML =
+      `<div class="loading-state" style="grid-column:1/-1"><div class="loading-spinner"></div></div>`;
+  }
 }
 
-function updateStats(data) {
-    const total = data.length;
-    // ใช้ cleanScore ในการคำนวณสถิติด้วย
-    const passed = data.filter(d => cleanScore(d.คะแนน) >= PASS_THRESHOLD).length;
-    const failed = total - passed;
-
-    document.getElementById('totalCount').innerText = total;
-    document.getElementById('passCount').innerText = passed;
-    document.getElementById('failCount').innerText = failed;
+function showError(msg) {
+  document.getElementById('tableBody').innerHTML =
+    `<tr><td colspan="5"><div class="error-state"><div style="font-size:36px">⚠️</div><div class="error-text">โหลดข้อมูลไม่สำเร็จ: ${msg}</div></div></td></tr>`;
+  document.getElementById('podium').innerHTML =
+    `<div class="error-state" style="grid-column:1/-1"><div class="error-text">ไม่สามารถโหลดข้อมูลได้</div></div>`;
 }
 
-    function filterTable() {
-        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-        const filtered = allData.filter(item => 
-            item.ชื่อโรบอก.toLowerCase().includes(searchTerm) || 
-            item.ชื่อดิสคอร์ด.toLowerCase().includes(searchTerm)
-        );
-        renderTable(filtered);
-    }
+function populateRankFilter() {
+  const ranks = [...new Set(allData.map(d => d.rank).filter(Boolean))];
+  const sel = document.getElementById('filterRank');
+  sel.innerHTML = '<option value="">ทุกยศ</option>';
+  ranks.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; sel.appendChild(o); });
+}
 
-    fetchData();
+function updateStats() {
+  const scores = allData.map(d => d.score);
+  document.getElementById('statTotal').textContent = allData.length;
+  document.getElementById('statAvg').textContent   = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+  document.getElementById('statMax').textContent   = scores.length ? Math.max(...scores) : '—';
+  document.getElementById('statMin').textContent   = scores.length ? Math.min(...scores) : '—';
+  document.getElementById('statPass').textContent  = scores.filter(s=>s>=100).length;
+}
+
+function renderPodium() {
+  const top3 = allData.slice(0, 3);
+  if (!top3.length) { document.getElementById('podium').innerHTML = ''; return; }
+
+  const order = [1, 0, 2]; // display: 2nd, 1st, 3rd
+  const medals = ['🥇','🥈','🥉'];
+  const crowns  = ['👑','🎖️','🏅'];
+  const posClasses = ['podium-2','podium-1','podium-3'];
+
+  const cards = order.map(i => {
+    const d = top3[i];
+    if (!d) return `<div></div>`;
+    return `
+      <div class="podium-card ${posClasses[i === 0 ? 1 : i === 1 ? 0 : 2]}">
+        <div class="podium-crown">${crowns[i]}</div>
+        <div class="podium-pos">${medals[i]}</div>
+        <div class="podium-name">${esc(d.roblox)}</div>
+        <div class="podium-rank-badge">${esc(d.rank)}</div>
+        <div class="podium-score">${d.score}</div>
+      </div>`;
+  });
+
+  document.getElementById('podium').innerHTML = cards.join('');
+}
+
+function getFiltered() {
+  const q    = document.getElementById('searchInput').value.toLowerCase();
+  const rank = document.getElementById('filterRank').value;
+  const sort = document.getElementById('sortSelect').value;
+
+  let data = allData.filter(d => {
+    const matchQ    = !q || d.roblox.toLowerCase().includes(q) || d.discord.toLowerCase().includes(q) || d.rank.toLowerCase().includes(q);
+    const matchRank = !rank || d.rank === rank;
+    return matchQ && matchRank;
+  });
+
+  if (sort === 'score_asc')  data.sort((a,b) => a.score - b.score);
+  else if (sort === 'name_asc')  data.sort((a,b) => a.roblox.localeCompare(b.roblox));
+  else if (sort === 'time_desc') data.sort((a,b) => new Date(b.time) - new Date(a.time));
+  else data.sort((a,b) => b.score - a.score);
+
+  return data;
+}
+
+const maxScore = () => Math.max(...allData.map(d=>d.score), 100);
+
+function scoreClass(s) {
+  if (s >= 115) return 'score-high';
+  if (s >= 100) return 'score-mid';
+  return 'score-low';
+}
+
+function rankBadgeClass(rank) {
+  if (!rank) return 'rank-default';
+  const map = {'นายพล':'rank-นายพล','นาวาเอก':'rank-นาวาเอก','นาวาโท':'rank-นาวาโท','นาวาตรี':'rank-นาวาตรี','พันจ่า':'rank-พันจ่า'};
+  for (const [k,v] of Object.entries(map)) { if (rank.includes(k)) return v; }
+  return 'rank-default';
+}
+
+function formatTime(t) {
+  if (!t) return '—';
+  try {
+    const d = new Date(t);
+    if (isNaN(d)) return t;
+    return d.toLocaleDateString('th-TH', { day:'2-digit', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit' });
+  } catch { return t; }
+}
+
+function renderTable() {
+  const data = getFiltered();
+  const max  = maxScore();
+  const sorted = allData.slice().sort((a,b) => b.score - a.score);
+
+  if (!data.length) {
+    document.getElementById('tableBody').innerHTML =
+      `<tr><td colspan="5"><div class="empty-state"><div style="font-size:40px">📭</div><div class="empty-text">ไม่พบข้อมูล</div></div></td></tr>`;
+    return;
+  }
+
+  const rows = data.map((d, i) => {
+    const globalRank = sorted.findIndex(x => x.roblox === d.roblox && x.score === d.score) + 1;
+    let rankCell = '';
+    if (globalRank === 1) rankCell = `<span class="rank-medal">🥇</span>`;
+    else if (globalRank === 2) rankCell = `<span class="rank-medal">🥈</span>`;
+    else if (globalRank === 3) rankCell = `<span class="rank-medal">🥉</span>`;
+    else rankCell = `<span class="rank-other">${globalRank}</span>`;
+
+    const pct  = ((d.score / max) * 100).toFixed(1);
+    const sClass = scoreClass(d.score);
+
+    return `<tr style="animation-delay:${i*30}ms">
+      <td class="col-rank ${globalRank <= 3 ? 'rank-'+globalRank : 'rank-other'}">${rankCell}</td>
+      <td>
+        <div class="roblox-name">${esc(d.roblox)}</div>
+        ${d.discord ? `<div class="discord-name">💬 ${esc(d.discord)}</div>` : ''}
+      </td>
+      <td><span class="rank-badge ${rankBadgeClass(d.rank)}">${esc(d.rank) || '—'}</span></td>
+      <td>
+        <div class="score-cell ${sClass}">
+          <span class="score-value">${d.score}</span>
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </td>
+      <td><div class="timestamp">${formatTime(d.time)}</div></td>
+    </tr>`;
+  });
+
+  document.getElementById('tableBody').innerHTML = rows.join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Boot
+loadData();
+
+// Auto-refresh every 60 sec
+setInterval(loadData, 60000);
 </script>
-
 </body>
 </html>
